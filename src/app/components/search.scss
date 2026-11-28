@@ -278,3 +278,22 @@
   color: #CCCCCC;
   opacity: 1;
 }
+
+// step back to the search before the last click on a tag
+.tag-search-back {
+  background: variables.$gray-10;
+  margin: 3px 4px 3px 0;
+
+  &:hover {
+    background: variables.$gray-30;
+  }
+}
+
+.tag-search-back-dark {
+  background: variables.$gray-70;
+  color: white;
+
+  &:hover {
+    background: variables.$gray-60;
+  }
+}

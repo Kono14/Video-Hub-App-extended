@@ -77,6 +77,15 @@ import {
 
 const AUTOSAVE_INTERVAL_MS = 60 * 1000;
 
+/**
+ * Where the gallery was before a click on a tag, to return there
+ */
+interface TagSearchState {
+  magic: string;      // `magicSearchString`
+  folderPath: string; // `folderViewNavigationPath`
+  scroll: number;     // scroll position of the gallery
+}
+
 @Component({
   standalone: false,
   selector: 'app-home',
@@ -335,6 +344,9 @@ export class HomeComponent implements OnInit, AfterViewInit {
   folderNavigationScrollOffset = 0; // when in folder view and returning back to root
   folderViewNavigationPath = '';
 
+  tagSearchHistory: TagSearchState[] = []; // where the gallery was before each tag click, newest last
+  tagSearchCurrent = ''; // the search the latest tag click (or step back) put into `magicSearchString`
+
   batchTaggingMode = false; // when batch tagging is enabled
 
   latestVersionAvailable: string;
@@ -402,8 +414,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   /**
-   * Listen for the 4th mouse button (the `back` thumb button)
-   * and trigger the same action as clicking the `UP` folder
+   * Listen for the 4th mouse button (the `back` thumb button):
+   * after a click on a tag go back to the view before it, otherwise do what clicking the `UP` folder does
    */
   @HostListener('document:mousedown', ['$event'])
   handleMouseBackButton(event: MouseEvent): void {
@@ -414,6 +426,11 @@ export class HomeComponent implements OnInit, AfterViewInit {
     event.preventDefault(); // prevent Chromium from navigating back in history
 
     if (this.wizard.showWizard || this.settingsModalOpen || this.renamingNow || this.sheetOverlayShowing) {
+      return;
+    }
+
+    if (this.canGoBackTagSearch()) {
+      this.goBackTagSearch();
       return;
     }
 
@@ -820,6 +837,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
 
       if (!keepView) {
         this.folderViewNavigationPath = '';
+        this.tagSearchHistory = [];
       }
 
       this.manualTagsService.removeAllTags();
@@ -1576,10 +1594,58 @@ export class HomeComponent implements OnInit, AfterViewInit {
    * @param tag
    */
   searchEverywhere(tag: string): void {
+    if (!this.canGoBackTagSearch()) {
+      this.tagSearchHistory = []; // the search was changed by hand since the last tag click: start over
+    }
+
+    if (tag !== this.magicSearchString) {
+      this.tagSearchHistory.push({
+        magic: this.magicSearchString,
+        folderPath: this.folderViewNavigationPath,
+        scroll: this.virtualScroller().viewPortInfo.scrollStartPosition,
+      });
+    }
+
+    this.tagSearchCurrent = tag;
     this.folderViewNavigationPath = '';
     this.magicSearchString = tag;
     this.showSidebar();
     this.scrollToTop();
+  }
+
+  /**
+   * Whether a step back to the view before the last tag click is possible:
+   * only while the search is still the one a tag click (or a step back) put there
+   */
+  canGoBackTagSearch(): boolean {
+    return this.tagSearchHistory.length > 0
+      && this.magicSearchString === this.tagSearchCurrent;
+  }
+
+  /**
+   * The view a step back would return to, for the label of the back button
+   */
+  previousTagSearch(): TagSearchState | undefined {
+    return this.tagSearchHistory[this.tagSearchHistory.length - 1];
+  }
+
+  /**
+   * Return to the search, folder and scroll position from before the last tag click
+   */
+  goBackTagSearch(): void {
+    if (!this.canGoBackTagSearch()) {
+      return;
+    }
+
+    const previous: TagSearchState = this.tagSearchHistory.pop();
+
+    this.magicSearchString = previous.magic;
+    this.tagSearchCurrent = previous.magic;
+    this.folderViewNavigationPath = previous.folderPath;
+
+    setTimeout(() => {
+      this.virtualScroller().scrollToPosition(previous.scroll, 0);
+    }, 1);
   }
 
   /**

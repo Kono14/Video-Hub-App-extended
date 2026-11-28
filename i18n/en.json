@@ -380,6 +380,8 @@
   },
   "SIDEBAR": {
     "and": "and",
+    "back": "back",
+    "backHint": "Back to the view before the last click on a tag (mouse back button)",
     "dupeByHash": "likely identical",
     "dupeByLength": "similar length",
     "dupeBySize": "similar size",

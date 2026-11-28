@@ -477,6 +477,16 @@
           class="filter-general input-filter sidebar-input"
         >
         <div class="filtered-words">
+        @if (canGoBackTagSearch()) {
+          <span
+            (click)="goBackTagSearch()"
+            class="search-or-tag-general tag-search-back"
+            [class.tag-search-back-dark]="settingsButtons['darkMode'].toggled"
+            title="{{ 'SIDEBAR.backHint' | translate }}"
+          >
+            &lsaquo; {{ previousTagSearch().magic || ('SIDEBAR.back' | translate) }}
+          </span>
+        }
         @if (magicSearchString !== '') {
           <span
             (click)="magicSearchString = ''"

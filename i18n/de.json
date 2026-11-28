@@ -374,6 +374,8 @@
   },
   "SIDEBAR": {
     "and": "und",
+    "back": "zurück",
+    "backHint": "Zurück zur Ansicht vor dem letzten Klick auf einen Tag (Maustaste Zurück)",
     "dupeByHash": "wahrscheinlich identisch",
     "dupeByLength": "ähnliche Länge",
     "dupeBySize": "ähnliche Größe",
