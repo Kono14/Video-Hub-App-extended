@@ -802,6 +802,13 @@ function spawn_ffmpeg_and_run(
         console.log('grep stderr: ' + data);
       }
     });
+    // if ffmpeg cannot start at all (missing or blocked binary) there is no `exit`, only `error` --
+    // unhandled it would throw in the main process
+    ffmpeg_process.on('error', (err) => {
+      clearTimeout(killProcessTimeout);
+      console.log(description + ' FFMPEG ERROR: ' + (err && err.message));
+      return resolve(false);
+    });
     ffmpeg_process.on('exit', () => {
       clearTimeout(killProcessTimeout);
       // const t1: number = performance.now();
