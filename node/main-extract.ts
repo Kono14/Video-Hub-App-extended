@@ -37,6 +37,32 @@ import type { ImageElement, ScreenshotSettings } from '../interfaces/final-objec
 export const maxParallelExtractions: number = Math.max(1, Math.min(8, Math.floor(os.cpus().length / 2)));
 
 
+// Decode only the keyframe nearest to each spot instead of every frame up to it (idea from the fork of wooshaq).
+// Measured on 28.11.2026 against 4K and Full HD videos of a real hub: H.264 and HEVC get faster (one HEVC video
+// from 17.4 to 6.1 s), AV1 and VP9 get slower (2 to 23 %), even with all threads -- so only for these two codecs
+const KEYFRAME_SEEK_CODECS: string[] = ['h264', 'hevc'];
+
+// Screenshots this far apart can not land on the same keyframe in any usual video
+const KEYFRAME_SEEK_MIN_STEP = 30; // seconds
+
+/**
+ * Input options that make `ffmpeg` decode only keyframes; they go before every `-i`
+ * @param fast -- whether to use them
+ */
+function keyframeSeekArgs(fast: boolean): string[] {
+  return fast ? ['-skip_frame', 'nokey', '-noaccurate_seek'] : [];
+}
+
+/**
+ * Whether the filmstrip of a video can be extracted from keyframes only
+ * Videos imported before the codec was stored have none and keep the exact way
+ * @param video
+ * @param step -- seconds between two screenshots
+ */
+function canSeekToKeyframes(video: ImageElement, step: number): boolean {
+  return KEYFRAME_SEEK_CODECS.includes(video.codec) && step >= KEYFRAME_SEEK_MIN_STEP;
+}
+
 // ========================================================================================
 //          FFMPEG arg generating functions
 // ========================================================================================
@@ -47,17 +73,20 @@ export const maxParallelExtractions: number = Math.max(1, Math.min(8, Math.floor
  * @param screenshotHeight
  * @param time              -- where in the video to take the frame, in seconds
  * @param savePath
+ * @param fast              -- take the nearest keyframe instead of the exact frame
  */
 const extractSingleFrameArgs = (
   pathToVideo: string,
   screenshotHeight: number,
   time: number,
   savePath: string,
+  fast = false,
 ): string[] => {
 
   const ssWidth: number = screenshotHeight * (16 / 9);
 
   const args: string[] = [
+    ...keyframeSeekArgs(fast),
     '-ss', time.toString(),
     '-i', pathToVideo,
     '-frames', '1',
@@ -108,6 +137,7 @@ const joinFramesArgs = (
  * @param screenshotHeight     -- height of screenshot in pixels
  * @param numberOfScreenshots  -- number of screenshots to extract
  * @param savePath             -- full path to file name and extension
+ * @param fast                 -- take the nearest keyframes instead of the exact frames
  */
 const generateScreenshotStripArgs = (
   pathToVideo: string,
@@ -115,6 +145,7 @@ const generateScreenshotStripArgs = (
   screenshotHeight: number,
   numberOfScreenshots: number,
   savePath: string,
+  fast = false,
 ): string[] => {
 
   let current = 0;
@@ -132,7 +163,7 @@ const generateScreenshotStripArgs = (
   // make the magic filter
   while (current < totalCount) {
     const time = (current + 1) * step; // +1 so we don't pick the 0th frame
-    args.push('-ss', time.toString(), '-i', pathToVideo);
+    args.push(...keyframeSeekArgs(fast), '-ss', time.toString(), '-i', pathToVideo);
     allFramesFiltered += '[' + current + ':V]' + fancyScaleFilter + '[' + current + '];';
     outputFrames += '[' + current + ']';
     current++;
@@ -334,7 +365,7 @@ export function extractAll(
       } else {
         return extractFilmstrip(                                                          // (5)
           pathToVideo, duration, screenshotHeight, numOfScreens, filmstripSavePath, maxRunTime,
-          isLargerThanFullHd(currentElement)
+          isLargerThanFullHd(currentElement), canSeekToKeyframes(currentElement, duration / (numOfScreens + 1))
         );
       }
     })
@@ -481,6 +512,7 @@ function isLargerThanFullHd(video: ImageElement): boolean {
  * @param savePath
  * @param maxRunTime
  * @param largeVideo           -- its picture is larger than Full HD
+ * @param fast                 -- try the keyframes first; whatever fails is extracted the exact way
  */
 function extractFilmstrip(
   pathToVideo: string,
@@ -490,16 +522,24 @@ function extractFilmstrip(
   savePath: string,
   maxRunTime: ExtractionDurations,
   largeVideo: boolean,
+  fast: boolean,
 ): Promise<boolean> {
 
   if (largeVideo) {
     return extractFilmstripFrameByFrame(
-      pathToVideo, duration, screenshotHeight, numberOfScreenshots, savePath, maxRunTime
-    );
+      pathToVideo, duration, screenshotHeight, numberOfScreenshots, savePath, maxRunTime, fast
+    ).then((extracted: boolean) => {
+      if (extracted || !fast) {
+        return extracted;
+      }
+      return removeFile(savePath).then(() => extractFilmstripFrameByFrame(
+        pathToVideo, duration, screenshotHeight, numberOfScreenshots, savePath, maxRunTime
+      ));
+    });
   }
 
   const ffmpegArgs: string[] = generateScreenshotStripArgs(
-    pathToVideo, duration, screenshotHeight, numberOfScreenshots, savePath
+    pathToVideo, duration, screenshotHeight, numberOfScreenshots, savePath, fast
   );
 
   return spawn_ffmpeg_and_run(ffmpegArgs, maxRunTime.filmstrip, 'filmstrip')
@@ -524,6 +564,7 @@ function extractFilmstrip(
  * @param numberOfScreenshots
  * @param savePath
  * @param maxRunTime
+ * @param fast                 -- take the nearest keyframes instead of the exact frames
  */
 function extractFilmstripFrameByFrame(
   pathToVideo: string,
@@ -532,6 +573,7 @@ function extractFilmstripFrameByFrame(
   numberOfScreenshots: number,
   savePath: string,
   maxRunTime: ExtractionDurations,
+  fast = false,
 ): Promise<boolean> {
 
   const step: number = duration / (numberOfScreenshots + 1); // the same spots `generateScreenshotStripArgs` uses
@@ -547,7 +589,7 @@ function extractFilmstripFrameByFrame(
       return Promise.resolve();
     }
 
-    const ffmpegArgs: string[] = extractSingleFrameArgs(pathToVideo, screenshotHeight, (index + 1) * step, framePaths[index]);
+    const ffmpegArgs: string[] = extractSingleFrameArgs(pathToVideo, screenshotHeight, (index + 1) * step, framePaths[index], fast);
 
     return removeFile(framePaths[index]) // left over from an interrupted run -- `ffmpeg` would wait for permission to overwrite
       .then(() => spawn_ffmpeg_and_run(ffmpegArgs, maxRunTime.slowFrame, 'filmstrip frame'))
