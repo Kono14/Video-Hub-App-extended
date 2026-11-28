@@ -48,6 +48,7 @@ export interface ImageElement {
   // ========================================================================
   // OPTIONAL
   // ------------------------------------------------------------------------
+  codec?: string;                // codec of the video stream as ffprobe names it, e.g. `h264`, `hevc`, `av1` -- only videos imported since 3.3.0.13
   defaultScreen?: number;        // index of default screenshot to show
   notes?: string;                // any free-form notes a user may want to add to any video
   playlist?: number;             // timestamp of when user clicked `add to playlist`

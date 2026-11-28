@@ -33,6 +33,7 @@ interface ffprobeJSON {
 }
 
 interface ffprobeStream {
+  codec_name?: string; // e.g. "h264", "hevc", "av1", "vp9"
   width: number;
   height: number;
   duration?: string;
@@ -653,6 +654,9 @@ export function extractMetadataAsync(
           imageElement.screens   = computeNumberOfScreenshots(screenshotSettings, duration);
           imageElement.width     = origWidth;
           imageElement.fps       = realFps;
+          if (stream.codec_name) {
+            imageElement.codec   = stream.codec_name; // decides how the filmstrip is extracted
+          }
 
           hashFileAsync(filePath, fileStat).then((hash) => {
             imageElement.hash = hash;
