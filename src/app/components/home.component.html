@@ -459,6 +459,10 @@
       <!-- magic search -->
     @if (settingsButtons['magic'].toggled) {
       <div @filterItemAppear>
+        <div
+          class="filter-heading"
+          [class.filter-heading-dark]="settingsButtons['darkMode'].toggled"
+        >{{ 'SIDEBAR.magic' | translate }}</div>
         <app-icon
           class="input-icon"
           [icon]="settingsButtons['magic'].iconName"
@@ -471,7 +475,6 @@
           [ngStyle]="{ color: settingsButtons['darkMode'].toggled ? 'white' : 'black' }"
           type="text"
           class="filter-general input-filter sidebar-input"
-          placeholder="{{ 'SIDEBAR.magic' | translate }}"
         >
         <div class="filtered-words">
         @if (magicSearchString !== '') {
@@ -490,6 +493,10 @@
     <!-- regex search -->
     @if (settingsButtons['regex'].toggled) {
       <div @filterItemAppear>
+        <div
+          class="filter-heading"
+          [class.filter-heading-dark]="settingsButtons['darkMode'].toggled"
+        >{{ 'SIDEBAR.regex' | translate }}</div>
         <app-icon
         class="input-icon"
         [icon]="settingsButtons['regex'].iconName"
@@ -502,7 +509,6 @@
           [ngStyle]="{ color: settingsButtons['darkMode'].toggled ? 'white' : 'black' }"
           type="text"
           class="filter-general input-filter sidebar-input"
-          placeholder="{{ 'SIDEBAR.regex' | translate }}"
         >
         <div class="filtered-words">
         @if (regexSearchString !== '') {
@@ -523,6 +529,10 @@
       <!-- fuzzy search -->
     @if (settingsButtons['fuzzy'].toggled) {
       <div @filterItemAppear>
+        <div
+          class="filter-heading"
+          [class.filter-heading-dark]="settingsButtons['darkMode'].toggled"
+        >{{ 'SIDEBAR.fuzzy' | translate }}</div>
         <app-icon
           class="input-icon"
           [icon]="settingsButtons['fuzzy'].iconName"
@@ -535,7 +545,6 @@
           [ngStyle]="{ color: settingsButtons['darkMode'].toggled ? 'white' : 'black' }"
           type="text"
           class="filter-general input-filter sidebar-input"
-          placeholder="{{ 'SIDEBAR.fuzzy' | translate }}"
         >
         <div class="filtered-words">
         @if (fuzzySearchString !== '' && fuzzySearchString.length > 2) {
@@ -554,6 +563,10 @@
       <!-- starts-with search -->
     @if (settingsButtons['startsWith'].toggled) {
       <div @filterItemAppear>
+        <div
+          class="filter-heading"
+          [class.filter-heading-dark]="settingsButtons['darkMode'].toggled"
+        >{{ 'SIDEBAR.startsWith' | translate }}</div>
         <app-icon
           class="input-icon"
           [icon]="settingsButtons['startsWith'].iconName"
@@ -566,7 +579,6 @@
           [ngStyle]="{ color: settingsButtons['darkMode'].toggled ? 'white' : 'black' }"
           type="text"
           class="filter-general input-filter sidebar-input"
-          placeholder="{{ 'SIDEBAR.startsWith' | translate }}"
         />
         <div class="filtered-words">
           <span

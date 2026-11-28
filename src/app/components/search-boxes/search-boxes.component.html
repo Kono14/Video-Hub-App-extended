@@ -6,6 +6,11 @@
     class="filter-container"
     @filterItemAppear
   >
+    <!-- a heading, as the placeholder is gone once something is typed and the narrow sidebar shows no other hint -->
+    <div
+      class="filter-heading"
+      [class.filter-heading-dark]="settingsButtons().darkMode.toggled"
+    >{{ filter.placeholder | translate }}</div>
     <app-icon
       class="input-icon"
       [icon]="settingsButtons()[filter.uniqueKey].iconName"
@@ -20,28 +25,8 @@
       (ngModelChange)="handleInputChange($event, filter.uniqueKey === 'tagIntersection')"
       [ngStyle]="{ color: settingsButtons().darkMode.toggled ? 'white' : 'black' }"
       class="filter-general input-filter sidebar-input"
-      placeholder="{{ filter.placeholder | translate }}"
       type="text"
     >
-
-    @if (filter.uniqueKey.includes('folder')) {
-      <label
-        class="recursive-checkbox-label"
-        [class.recursive-checkbox-label-dark]="settingsButtons().darkMode.toggled"
-        title="{{ 'SIDEBAR.recursiveMoreInfo' | translate }}"
-      >
-        <input type="checkbox" [(ngModel)]="filter.recursive">
-        {{ 'SIDEBAR.recursive' | translate }}
-      </label>
-      <label
-        class="recursive-checkbox-label"
-        [class.recursive-checkbox-label-dark]="settingsButtons().darkMode.toggled"
-        title="{{ 'SIDEBAR.strictMoreInfo' | translate }}"
-      >
-        <input type="checkbox" [(ngModel)]="filter.strict">
-        {{ 'SIDEBAR.strict' | translate }}
-      </label>
-    }
 
     @if (filter.uniqueKey === 'tagIntersection' && filter.string !== '') {
       <span

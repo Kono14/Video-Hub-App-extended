@@ -260,3 +260,21 @@
   margin-top: 15px;
   position: absolute;
 }
+
+// names the filter above its input -- the placeholder is gone once something is typed
+.filter-heading {
+  font-size: 10px;
+  margin: 2px 0 -4px;  // closer to its own input than to the one above
+  opacity: 0.8;
+  user-select: none;
+}
+
+.filter-heading::first-letter {
+  text-transform: uppercase;
+}
+
+// dark mode: the sidebar is almost black, so the default black text is unreadable
+.filter-heading-dark {
+  color: #CCCCCC;
+  opacity: 1;
+}

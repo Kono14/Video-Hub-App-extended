@@ -15,8 +15,7 @@ interface FilterEmit {
   templateUrl: './search-boxes.component.html',
   styleUrls: [
       '../search.scss',
-      '../search-input.scss',
-      './search-boxes.component.scss'
+      '../search-input.scss'
     ],
   animations: [filterItemAppear]
 })
