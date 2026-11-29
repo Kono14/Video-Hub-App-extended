@@ -3,8 +3,10 @@ import { Pipe } from '@angular/core';
 
 import { ArtistNamesService } from './artist-names.service';
 import { ManualTagsService } from '../tags-manual/manual-tags.service';
+import { SourceFolderService } from '../statistics/source-folder.service';
 
 import { Colors } from '../../common/colors';
+import { folderTagOf } from '../../common/folder-tag';
 import type { ImageElement } from '../../../../interfaces/final-object.interface';
 import type { Tag } from '../../../../interfaces/shared-interfaces';
 
@@ -16,7 +18,8 @@ export class TagsDisplayPipe implements PipeTransform {
 
   constructor(
     private artistNamesService: ArtistNamesService,
-    private manualTagsService: ManualTagsService
+    private manualTagsService: ManualTagsService,
+    private sourceFolderService: SourceFolderService
   ) { }
 
   transform(
@@ -59,17 +62,16 @@ export class TagsDisplayPipe implements PipeTransform {
     }
 
     if (autoFolderTags) {
-      const cleanedFileName: string = video.partialPath.toLowerCase().replace('.', '');
-      cleanedFileName.split('/').forEach(word => {
-        if (word.length >= 3 && !alreadyAdded.has(word)) { // TODO - fix hardcoding ?
-          tags.push({
-            name: word,
-            colour: Colors.autoFolderTags,
-            removable: false
-          });
-          alreadyAdded.add(word);
-        }
-      });
+      // only the folder the video lies in directly -- not the folders above it
+      const folderTag: string = folderTagOf(video, this.sourceFolderService.selectedSourceFolder);
+      if (folderTag && !alreadyAdded.has(folderTag)) {
+        tags.push({
+          name: folderTag,
+          colour: Colors.autoFolderTags,
+          removable: false
+        });
+        alreadyAdded.add(folderTag);
+      }
     }
 
     return tags;

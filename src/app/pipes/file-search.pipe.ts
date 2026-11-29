@@ -4,6 +4,8 @@ import { Pipe } from '@angular/core';
 import type { ImageElement } from '../../../interfaces/final-object.interface';
 
 import { splitOrTerms } from '../common/or-search';
+import { folderTagOf } from '../common/folder-tag';
+import { SourceFolderService } from '../components/statistics/source-folder.service';
 
 type SearchType = 'folder' | 'file' | 'tag' | 'notes';
 
@@ -12,6 +14,10 @@ type SearchType = 'folder' | 'file' | 'tag' | 'notes';
   name: 'fileSearchPipe'
 })
 export class FileSearchPipe implements PipeTransform {
+
+  constructor(
+    private sourceFolderService: SourceFolderService
+  ) { }
 
   /**
    * Return only items that match search string
@@ -96,7 +102,7 @@ export class FileSearchPipe implements PipeTransform {
               searchString += ' ' + item.cleanName;
             }
             if (autoFolderTags) {
-              searchString += ' ' + item.partialPath.replace(/(\/)/, ' ');
+              searchString += ' ' + folderTagOf(item, this.sourceFolderService.selectedSourceFolder);
             }
           }
 
